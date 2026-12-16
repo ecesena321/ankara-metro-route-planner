@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "65432716416",
+    "project_id": "metro-planner-2413c",
+    "storage_bucket": "metro-planner-2413c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:65432716416:android:af60c6a291bf38541b5265",
+        "android_client_info": {
+          "package_name": "com.example.metro_planner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBijFIf_nAgx7pj_WKpKroyqWpQC7L0qbE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

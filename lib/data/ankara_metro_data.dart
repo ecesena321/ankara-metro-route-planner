@@ -261,7 +261,7 @@ class AnkaraMetroNetwork {
     addStation('m3_devlet_mah', 'Devlet Mahallesi', 40.0125, 32.6315, [
       MetroLine.m3,
     ]);
-    addStation('m3_harikalar', 'Harikalar Diyarı', 40.0195, 40.6125, [
+    addStation('m3_harikalar', 'Harikalar Diyarı', 40.0195, 32.6125, [
       MetroLine.m3,
     ]);
     addStation('m3_fatih', 'Fatih', 40.0256, 32.5955, [MetroLine.m3]);

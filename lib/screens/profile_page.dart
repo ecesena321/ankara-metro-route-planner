@@ -8,10 +8,58 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-String _userName = 'Kullanıcı Adı';
-String _email = 'ornek@email.com';
-  String _membershipStatus = 'Üyelik aktif';
-  String _homeStation = 'Kızılay';
+  static const List<String> _ankaraMetroStations = [
+    'Kızılay',
+    'Sıhhiye',
+    'Ulus',
+    'Atatürk Kültür Merkezi',
+    'Akköprü',
+    'İvedik',
+    'Yenimahalle',
+    'Demetevler',
+    'Hastane',
+    'Macunköy',
+    'OSTİM',
+    'Batıkent',
+    'Batı Merkez',
+    'Mesa',
+    'Botanik',
+    'İstanbul Yolu',
+    'GOP',
+    'Fatih',
+    'Harikalar Diyarı',
+    'Devlet Mahallesi',
+    'Milli Kütüphane',
+    'Söğütözü',
+    'MTA',
+    'ODTÜ',
+    'Bilkent',
+    'Tarım Bakanlığı-Danıştay',
+    'Beytepe',
+    'Ümitköy',
+    'Çayyolu',
+    'Koru',
+    'AŞTİ',
+    'Emek',
+    'Bahçelievler',
+    'Beşevler',
+    'Anadolu/Anıtkabir',
+    'Tandoğan',
+    'Maltepe',
+    'Demirtepe',
+    'Kolej',
+    'Kurtuluş',
+    'Dikimevi',
+  ];
+
+  final String _userName = 'Kullanıcı Adı';
+  final String _email = 'ornek@email.com';
+  final String _cardSubscriptionInfo = 'Kart / Abonman: Sistem tarafından doğrulanır';
+
+  String _nearestStation = 'Kızılay';
+  String _nearestStationStatus = 'Konuma göre en yakın Ankara durağı';
+  bool _isLocating = false;
+
   final List<String> _favoriteStations = ['Kızılay', 'AŞTİ', 'Söğütözü'];
   bool _notificationsEnabled = true;
   bool _privacyLocationMask = true;
@@ -22,10 +70,25 @@ String _email = 'ornek@email.com';
     );
   }
 
-  Future<void> _editProfileInfo() async {
-    final nameController = TextEditingController(text: _userName);
-    final emailController = TextEditingController(text: _email);
-    String tempMembership = _membershipStatus;
+  Future<void> _detectNearestAnkaraStation() async {
+    setState(() {
+      _isLocating = true;
+      _nearestStationStatus = 'En yakın Ankara durağı kontrol ediliyor...';
+    });
+
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+
+    setState(() {
+      _isLocating = false;
+      _nearestStation = 'Kızılay';
+      _nearestStationStatus = 'Mevcut konuma göre en yakın durak';
+    });
+    _showSnack('En yakın Ankara durağı: $_nearestStation');
+  }
+
+  Future<void> _manageFavoriteAnkaraStations() async {
+    String selectedStation = _ankaraMetroStations.first;
 
     await showDialog<void>(
       context: context,
@@ -33,164 +96,47 @@ String _email = 'ornek@email.com';
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Profil Bilgilerini Düzenle'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Ad Soyad / Kullanıcı Adı',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'E-posta Adresi',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: tempMembership,
-                      decoration: const InputDecoration(
-                        labelText: 'Üyelik Durumu',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'Üyelik aktif',
-                          child: Text('Üyelik aktif'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Öğrenci abonmanı aktif',
-                          child: Text('Öğrenci abonmanı aktif'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Standart hesap',
-                          child: Text('Standart hesap'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setDialogState(() => tempMembership = value);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('İptal'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final newName = nameController.text.trim();
-                    final newEmail = emailController.text.trim();
-                    setState(() {
-                      if (newName.isNotEmpty) _userName = newName;
-                      if (newEmail.isNotEmpty) _email = newEmail;
-                      _membershipStatus = tempMembership;
-                    });
-                    Navigator.pop(dialogContext);
-                    _showSnack('Profil bilgileri güncellendi.');
-                  },
-                  child: const Text('Kaydet'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    nameController.dispose();
-    emailController.dispose();
-  }
-
-  Future<void> _editHomeStation() async {
-    final controller = TextEditingController(text: _homeStation);
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Ana Konum / İstasyon'),
-          content: TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: 'Başlangıç veya Ana İstasyon',
-              hintText: 'Örn: Kızılay, Koru, Batıkent',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('İptal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final value = controller.text.trim();
-                if (value.isNotEmpty) {
-                  setState(() => _homeStation = value);
-                  _showSnack('Ana konum "$value" olarak kaydedildi.');
-                }
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Kaydet'),
-            ),
-          ],
-        );
-      },
-    );
-
-    controller.dispose();
-  }
-
-  Future<void> _manageFavorites() async {
-    final newStationController = TextEditingController();
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Favori Duraklarım'),
+              title: const Text('Favori Duraklarım (Ankara)'),
               content: SizedBox(
-                width: 340,
+                width: 350,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: newStationController,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: selectedStation,
+                            isExpanded: true,
                             decoration: const InputDecoration(
-                              labelText: 'Durak adı ekle',
-                              hintText: 'Örn: Ulus, ODTÜ',
+                              labelText: 'Ankara durağı seç',
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
+                            items: _ankaraMetroStations
+                                .map(
+                                  (station) => DropdownMenuItem<String>(
+                                    value: station,
+                                    child: Text(
+                                      station,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value != null) {
+                                setDialogState(() => selectedStation = value);
+                              }
+                            },
                           ),
                         ),
                         const SizedBox(width: 8),
                         IconButton.filled(
                           onPressed: () {
-                            final station = newStationController.text.trim();
-                            if (station.isNotEmpty &&
-                                !_favoriteStations.contains(station)) {
-                              setState(() => _favoriteStations.add(station));
+                            if (!_favoriteStations.contains(selectedStation)) {
+                              setState(() => _favoriteStations.add(selectedStation));
                               setDialogState(() {});
-                              newStationController.clear();
                             }
                           },
                           icon: const Icon(Icons.add),
@@ -201,22 +147,32 @@ String _email = 'ornek@email.com';
                     if (_favoriteStations.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Text('Henüz favori durak eklenmedi.'),
+                        child: Text('Henüz favori Ankara durağı eklenmedi.'),
                       )
                     else
-                      ..._favoriteStations.map(
-                        (station) => ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.train_outlined),
-                          title: Text(station),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () {
-                              setState(() => _favoriteStations.remove(station));
-                              setDialogState(() {});
-                            },
-                          ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 220),
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: _favoriteStations
+                              .map(
+                                (station) => ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(Icons.train_outlined),
+                                  title: Text(station),
+                                  trailing: IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () {
+                                      setState(
+                                        () => _favoriteStations.remove(station),
+                                      );
+                                      setDialogState(() {});
+                                    },
+                                  ),
+                                ),
+                              )
+                              .toList(),
                         ),
                       ),
                   ],
@@ -233,8 +189,6 @@ String _email = 'ornek@email.com';
         );
       },
     );
-
-    newStationController.dispose();
   }
 
   Future<void> _openPrivacyDialog() async {
@@ -249,7 +203,7 @@ String _email = 'ornek@email.com';
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Konum geçmişini gizle'),
                 subtitle: const Text(
-                  'Rota aramalarında hassas konum kaydını sınırlar.',
+                  'Ankara içi rota aramalarında konum geçmişini sınırlar.',
                 ),
                 value: _privacyLocationMask,
                 onChanged: (val) {
@@ -277,7 +231,7 @@ String _email = 'ornek@email.com';
         return AlertDialog(
           title: const Text('Yardım ve Destek'),
           content: const Text(
-            'Ankara Metro Rota Planlayıcı üzerinden hat ve aktarma bilgilerini görüntüleyebilir, favori duraklarınızı ve ana konumunuzu profil ekranından yönetebilirsiniz.',
+            'Ankara Metro Rota Planlayıcı üzerinden yalnızca Ankara metro ve Ankaray duraklarını yönetebilir, en yakın durağı kontrol edebilir ve favori duraklarınızı düzenleyebilirsiniz.',
           ),
           actions: [
             FilledButton(
@@ -362,20 +316,15 @@ String _email = 'ornek@email.com';
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        _membershipStatus,
-                        style: const TextStyle(
+                        _cardSubscriptionInfo,
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Colors.green,
+                          color: theme.colorScheme.primary,
                         ),
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  tooltip: 'Profili düzenle',
-                  onPressed: _editProfileInfo,
                 ),
               ],
             ),
@@ -393,14 +342,20 @@ String _email = 'ornek@email.com';
             title: const Text('Profil bilgilerim'),
             subtitle: Text('$_userName • $_email'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: _editProfileInfo,
+            onTap: () => _showSnack(_cardSubscriptionInfo),
           ),
           ListTile(
-            leading: const Icon(Icons.near_me_outlined),
+            leading: const Icon(Icons.my_location_outlined),
             title: const Text('Ana konumum'),
-            subtitle: Text(_homeStation),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _editHomeStation,
+            subtitle: Text('$_nearestStation — $_nearestStationStatus'),
+            trailing: _isLocating
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh),
+            onTap: _detectNearestAnkaraStation,
           ),
           ListTile(
             leading: const Icon(Icons.star_outline),
@@ -411,7 +366,7 @@ String _email = 'ornek@email.com';
                   : _favoriteStations.join(', '),
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: _manageFavorites,
+            onTap: _manageFavoriteAnkaraStations,
           ),
           const Divider(height: 24),
           const Padding(

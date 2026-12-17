@@ -1,184 +1,196 @@
+import 'package:provider/provider.dart';
+
+import '../profile/traveler.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../core/metro_service.dart';
+import '../data/ankara_metro_data.dart';
 import '../core/metro_models.dart';
+import '../widgets/station_callout.dart';
 
-class MapPage extends StatelessWidget {
+class MapPage extends StatefulWidget {
   final List<String> routeIds;
+  final RouteResult? route;
+  final bool animateArrival;
 
-const MapPage({
-  super.key,
-  this.routeIds = const [],
-});
+  const MapPage({super.key, this.routeIds = const [], this.route, this.animateArrival = false});
+
+  @override
+  State<MapPage> createState() => _MapPageState();
+}
+
+class _MapPageState extends State<MapPage> with SingleTickerProviderStateMixin {
+  final MapController camera = MapController();
+  late final AnimationController flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
+  @override
+  void dispose() { flight.dispose(); camera.dispose(); super.dispose(); }
+  void arrive(CameraFit fit) {
+    if (!mounted || !widget.animateArrival || MediaQuery.disableAnimationsOf(context)) return;
+    final start = camera.camera;
+    final target = fit.fit(start);
+    flight.addListener(() {
+      final t = Curves.easeInOutCubic.transform(flight.value);
+      camera.move(LatLng(start.center.latitude + (target.center.latitude-start.center.latitude)*t, start.center.longitude + (target.center.longitude-start.center.longitude)*t), start.zoom + (target.zoom-start.zoom)*t);
+    });
+    flight.forward();
+  }
+  bool active = false, cleared = false, confirming = false;
+  String? selectedStation;
 
   @override
   Widget build(BuildContext context) {
-    final metroService = MetroService();
+    final p = context.watch<Traveler?>();
+    final t = p?.text ?? turkish;
+    final network = AnkaraMetroNetwork.build();
+    final stations = network.stations.values;
+    LatLng point(String id) {
+      final station = network.stations[id]!;
+      return LatLng(station.latitude, station.longitude);
+    }
 
-    final List<Station> stations =
-        metroService.getAllStations();
-    final routePoints = routeIds.map((id) {
-  final station =
-      stations.firstWhere((s) => s.id == id);
-
-  return LatLng(
-    station.latitude,
-    station.longitude,
-  );
-}).toList();
-
+    final routePoints = cleared ? <LatLng>[] : widget.routeIds.map(point).toList();
+    final hasRoute = routePoints.isNotEmpty;
+    final root = ModalRoute.of(context)?.isFirst == true;
+    final c = Theme.of(context).colorScheme;
+    final safe = MediaQuery.viewPaddingOf(context);
+    final bottomControls = (root ? 90.0 : 12.0) + safe.bottom;
+    final selected = network.stations[selectedStation];
+    const colors = {
+      MetroLine.a1: Colors.red,
+      MetroLine.m1: Colors.blue,
+      MetroLine.m2: Colors.green,
+      MetroLine.m3: Colors.orange,
+      MetroLine.m4: Colors.purple,
+    };
+    final bounds = routePoints.isEmpty
+        ? network.stations.keys.map(point).toList()
+        : routePoints;
+    final fit = CameraFit.coordinates(coordinates: bounds, padding: EdgeInsets.fromLTRB(32 + safe.left, 32 + safe.top, 32 + safe.right, 32 + bottomControls + (hasRoute ? 76 : 0)), maxZoom: 16);
+    final animate = widget.animateArrival && !MediaQuery.disableAnimationsOf(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Ankara Metro Haritası"),
-      ),
-      body: FlutterMap(
-        options: const MapOptions(
-          initialCenter: LatLng(
-            39.9208,
-            32.8541,
-          ),
-          initialZoom: 11,
+      body: Stack(children: [
+        Positioned.fill(child: FlutterMap(
+        mapController: camera,
+        options: MapOptions(
+          onMapReady: () { if (animate) WidgetsBinding.instance.addPostFrameCallback((_) => arrive(fit)); },
+          initialCameraFit: bounds.length > 1 && !animate
+              ? CameraFit.coordinates(
+                  coordinates: bounds,
+                  padding: EdgeInsets.fromLTRB(32 + safe.left, 32 + safe.top, 32 + safe.right, 32 + bottomControls + (hasRoute ? 76 : 0)),
+                  maxZoom: 16,
+                )
+              : null,
+          initialCenter: bounds.first,
+          initialZoom: animate ? 11 : 15,
+          maxZoom: 19,
+          onTap: (_, _) { if (selectedStation != null) { setState(() => selectedStation = null); } },
         ),
         children: [
           TileLayer(
-            urlTemplate:
-                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName:
-                'com.example.metro',
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'com.example.metro',
           ),
 
           PolylineLayer(
-  polylines: [
-    // ANKARAY (Kırmızı)
-    Polyline(
-      points: const [
-        LatLng(39.9168, 32.8130),
-        LatLng(39.9192, 32.8198),
-        LatLng(39.9231, 32.8256),
-        LatLng(39.9292, 32.8335),
-        LatLng(39.9324, 32.8465),
-        LatLng(39.9268, 32.8504),
-        LatLng(39.9211, 32.8541),
-        LatLng(39.9234, 32.8631),
-        LatLng(39.9281, 32.8702),
-        LatLng(39.9332, 32.8781),
-      ],
-      color: Colors.red,
-      strokeWidth: 5,
-    ),
-
-    // M1 (Mavi)
-    Polyline(
-      points: const [
-        LatLng(39.9208, 32.8540),
-        LatLng(39.9298, 32.8552),
-        LatLng(39.9412, 32.8545),
-        LatLng(39.9478, 32.8435),
-        LatLng(39.9535, 32.8321),
-        LatLng(39.9592, 32.8210),
-        LatLng(39.9658, 32.8095),
-        LatLng(39.9689, 32.7981),
-        LatLng(39.9715, 32.7865),
-        LatLng(39.9745, 32.7712),
-        LatLng(39.9768, 32.7535),
-        LatLng(39.9752, 32.7385),
-      ],
-      color: Colors.blue,
-      strokeWidth: 5,
-    ),
-
-    // M2 (Yeşil)
-    Polyline(
-      points: const [
-        LatLng(39.8856, 32.6985),
-        LatLng(39.8921, 32.7092),
-        LatLng(39.8995, 32.7238),
-        LatLng(39.9056, 32.7482),
-        LatLng(39.9092, 32.7661),
-        LatLng(39.9102, 32.7798),
-        LatLng(39.9118, 32.7981),
-        LatLng(39.9125, 32.8105),
-        LatLng(39.9135, 32.8198),
-        LatLng(39.9172, 32.8335),
-        LatLng(39.9189, 32.8465),
-        LatLng(39.9208, 32.8540),
-      ],
-      color: Colors.green,
-      strokeWidth: 5,
-    ),
-
-    // M3 (Turuncu)
-    Polyline(
-      points: const [
-        LatLng(39.9752, 32.7385),
-        LatLng(39.9765, 32.7265),
-        LatLng(39.9821, 32.7121),
-        LatLng(39.9875, 32.6995),
-        LatLng(39.9925, 32.6845),
-        LatLng(39.9985, 32.6685),
-        LatLng(40.0056, 32.6495),
-        LatLng(40.0125, 32.6315),
-        LatLng(40.0195, 32.6125),
-        LatLng(40.0256, 32.5955),
-        LatLng(40.0315, 32.5785),
-        LatLng(40.0385, 32.5615),
-      ],
-      color: Colors.orange,
-      strokeWidth: 5,
-    ),
-
-    // M4 (Mor)
-    Polyline(
-      points: const [
-        LatLng(39.9215, 32.8543),
-        LatLng(39.9325, 32.8532),
-        LatLng(39.9368, 32.8445),
-        LatLng(39.9482, 32.8438),
-        LatLng(39.9565, 32.8465),
-        LatLng(39.9635, 32.8545),
-        LatLng(39.9725, 32.8615),
-        LatLng(39.9795, 32.8665),
-        LatLng(39.9865, 32.8715),
-        LatLng(39.9925, 32.8765),
-        LatLng(39.9985, 32.8815),
-        LatLng(40.0055, 32.8865),
-      ],
-      color: Colors.purple,
-      strokeWidth: 5,
-    ),
-    if (routePoints.length > 1)
-    Polyline(
-  points: routePoints,
-  color: Colors.black,
-  strokeWidth: 8,
-),
-  ],
-),
+            polylines: [
+              for (final edges in network.adjacencyList.values)
+                for (final edge in edges)
+                  if (edge.type == ConnectionType.rail &&
+                      edge.fromStationId.compareTo(edge.toStationId) < 0)
+                    Polyline(
+                      points: [
+                        point(edge.fromStationId),
+                        point(edge.toStationId),
+                      ],
+                      color: colors[edge.line]!,
+                      strokeWidth: 5,
+                    ),
+              if (routePoints.length > 1)
+                Polyline(
+                  points: routePoints,
+                  color: Colors.black,
+                  strokeWidth: 8,
+                ),
+            ],
+          ),
 
           MarkerLayer(
-            markers: stations.map((station) {
+            markers: [...stations.where((s) => s.id != selectedStation), ?selected].map((station) {
               return Marker(
-                point: LatLng(
-                  station.latitude,
-                  station.longitude,
-                ),
+                point: LatLng(station.latitude, station.longitude),
                 width: 40,
                 height: 40,
-                child: Tooltip(
-                  message: station.name,
-                  child: const Icon(
-                    Icons.train,
-                    color: Colors.red,
-                    size: 20,
-                  ),
-                ),
+                child: Semantics(button: true, label: station.name, selected: selectedStation == station.id, child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => selectedStation = station.id),
+                  child: Center(child: AnimatedContainer(duration: const Duration(milliseconds: 180), width: selectedStation == station.id ? 34 : 25, height: selectedStation == station.id ? 34 : 25,
+                    decoration: BoxDecoration(color: c.surface, shape: BoxShape.circle, border: Border.all(color: colors[(station.lines.isEmpty ? MetroLine.none : station.lines.first)] ?? c.primary, width: selectedStation == station.id ? 3 : 1), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3)]),
+                    child: Icon(Icons.train, color: colors[(station.lines.isEmpty ? MetroLine.none : station.lines.first)] ?? c.primary, size: 18))),
+                )),
               );
             }).toList(),
           ),
+          if (selected != null)
+            StationCallout(
+              station: selected,
+              colors: colors,
+              anchorInsets: EdgeInsets.fromLTRB(
+                safe.left, safe.top, safe.right,
+                bottomControls + (hasRoute ? 76 : 0),
+              ),
+              reserved: EdgeInsets.fromLTRB(
+                safe.left + 8,
+                safe.top + (root ? 8 : 60),
+                safe.right + 8,
+                bottomControls + (hasRoute ? 76 : 0) + 30,
+              ),
+            ),
         ],
+      )),
+      if (!root) Positioned(top: 8, left: 12, child: SafeArea(child: FloatingActionButton.small(
+        heroTag: 'mapBack', backgroundColor: c.surface, foregroundColor: c.onSurface,
+        onPressed: () => Navigator.pop(context), child: const Icon(Icons.arrow_back),
+      ))),
+      Positioned(right: 8 + safe.right, bottom: bottomControls + (hasRoute ? 76 : 0),
+        child: Material(color: c.surface, borderRadius: BorderRadius.circular(18),
+          child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+            title: Text(t('Harita bilgileri', 'Map information')),
+            content: const SelectableText('© OpenStreetMap contributors\nhttps://www.openstreetmap.org/copyright'),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('Kapat', 'Close')))],
+          )), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 5), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.info_outline, size: 16), SizedBox(width: 4), Text('© OpenStreetMap', style: TextStyle(fontSize: 10))])))),
       ),
+      if (hasRoute) Positioned(left: 12 + safe.left, right: 12 + safe.right, bottom: bottomControls,
+        child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: Material(
+          color: c.surface, elevation: 3, borderRadius: BorderRadius.circular(24),
+          child: Padding(padding: const EdgeInsets.all(10), child: LayoutBuilder(builder: (context, constraints) => Row(children: [
+            Expanded(child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: active ? const Color(0xffb74747) : const Color(0xff1765d9), foregroundColor: Colors.white, minimumSize: const Size(0, 48)),
+              onPressed: () {
+                if (active) {
+                  if (widget.route != null) { p?.complete(widget.route!); }
+                  setState(() { active = false; confirming = false; });
+                } else { setState(() { active = true; confirming = false; }); }
+              }, icon: Icon(active ? Icons.stop_rounded : Icons.play_arrow_rounded),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(active ? t('Yolculuğu bitir', 'End trip') : t('Rotayı başlat', 'Start route'))),
+            )), const SizedBox(width: 8),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic,
+              width: confirming ? (constraints.maxWidth - 8) / 2 : 48,
+              height: 48, clipBehavior: Clip.hardEdge,
+              decoration: BoxDecoration(color: c.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
+              child: LayoutBuilder(builder: (context, size) => confirming && size.maxWidth >= 110
+                ? Row(children: [
+                    IconButton(tooltip: t('İptal', 'Cancel'), onPressed: () => setState(() => confirming = false), icon: const Icon(Icons.close)),
+                    Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xffb74747), foregroundColor: Colors.white, padding: EdgeInsets.zero), onPressed: () => setState(() { active = false; cleared = true; confirming = false; }), child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('Temizle', 'Clear'))))),
+                  ])
+                : IconButton(tooltip: t('Rotayı temizle', 'Clear route'), onPressed: () => setState(() => confirming = !confirming), icon: Icon(confirming ? Icons.close : Icons.delete_outline))),
+            ),
+          ]))),
+        ))),
+      ),
+      ]),
     );
   }
 }

@@ -1,0 +1,25 @@
+{
+  "name": "ankara-metro-asistani",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node tools/viewport_test.mjs && flutter analyze --no-pub && flutter test --no-pub",
+    "build": "npm run build:ui && flutter pub get --enforce-lockfile && npm test && flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run && node tools/check.mjs --record",
+    "check": "node tools/check.mjs && wrangler deploy --dry-run",
+    "dev": "node tools/check.mjs && wrangler dev --local",
+    "deploy": "npm run check && wrangler deploy --config wrangler.jsonc --name metro",
+    "build:ui": "node tools/ui.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.173.1"
+  },
+  "dependencies": {
+    "glisse": "1.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "version": "1.0.19"
+}

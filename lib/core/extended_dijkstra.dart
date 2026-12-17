@@ -112,8 +112,8 @@ class ExtendedDijkstraRouter {
     RoutePreferenceMode mode = RoutePreferenceMode.fastestPerceived,
   }) {
     // 1. Temel Doğrulamalar
-    if (!stations.containsKey(startStationId) ||
-        !stations.containsKey(targetStationId)) {
+    if (stations[startStationId]?.isActive != true ||
+        stations[targetStationId]?.isActive != true) {
       return null;
     }
 
@@ -179,8 +179,9 @@ class ExtendedDijkstraRouter {
         // FİLTRE 2: Aktarmasız Rota Modu Seçildiyse Aktarmaları Engelle
         if (mode == RoutePreferenceMode.noTransfers) {
           if (connection.type != ConnectionType.rail) continue;
-          if (current.lastLine != null && connection.line != current.lastLine)
+          if (current.lastLine != null && connection.line != current.lastLine) {
             continue;
+          }
         }
 
         // Maliyet Hesabı (Algılanan ve Gerçek Süre)

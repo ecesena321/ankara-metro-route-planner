@@ -8,7 +8,7 @@ class AnkaraMetroNetwork {
 
   AnkaraMetroNetwork({required this.stations, required this.adjacencyList});
 
-  /// Ankara'nın tüm resmi metro ağını eksiksiz kurup döndürür
+  /// Ankara'nın tüm resmi metro ağını OpenStreetMap (OSM) gerçek koordinatlarıyla kurar
   static AnkaraMetroNetwork build() {
     final stations = <String, Station>{};
     final adjacencyList = <String, List<Connection>>{};
@@ -68,23 +68,31 @@ class AnkaraMetroNetwork {
     // =========================================================================
     // 1. A1 ANKARAY (AŞTİ - DİKİMEVİ) - 11 İstasyon, 8.5 km
     // =========================================================================
-    addStation('a1_asti', 'AŞTİ', 39.9168, 32.8130, [MetroLine.a1]);
-    addStation('a1_emek', 'Emek', 39.9192, 32.8198, [MetroLine.a1]);
-    addStation('a1_bahcelievler', 'Bahçelievler', 39.9231, 32.8256, [
+    addStation('a1_asti', 'AŞTİ', 39.9182467, 32.8143741, [MetroLine.a1]);
+    addStation('a1_emek', 'Emek', 39.9232031, 32.8148986, [MetroLine.a1]);
+    addStation('a1_bahcelievler', 'Bahçelievler', 39.9311256, 32.8199646, [
       MetroLine.a1,
     ]);
-    addStation('a1_besevler', 'Beşevler', 39.9292, 32.8335, [MetroLine.a1]);
-    addStation('a1_anadolu', 'Anadolu (Tandoğan)', 39.9365, 32.8407, [
+    addStation('a1_besevler', 'Beşevler', 39.9326548, 32.8288782, [
       MetroLine.a1,
     ]);
-    addStation('a1_maltepe', 'Maltepe', 39.9324, 32.8465, [MetroLine.a1]);
-    addStation('a1_demirtepe', 'Demirtepe', 39.9268, 32.8504, [MetroLine.a1]);
-    addStation('a1_kizilay', '15 Temmuz Kızılay (A1)', 39.9211, 32.8541, [
+    addStation('a1_anadolu', 'Anadolu (Tandoğan)', 39.9347287, 32.8373663, [
       MetroLine.a1,
     ]);
-    addStation('a1_kolej', 'Kolej', 39.9234, 32.8631, [MetroLine.a1]);
-    addStation('a1_kurtulus', 'Kurtuluş', 39.9281, 32.8702, [MetroLine.a1]);
-    addStation('a1_dikimevi', 'Dikimevi', 39.9332, 32.8781, [MetroLine.a1]);
+    addStation('a1_maltepe', 'Maltepe', 39.9323856, 32.8426667, [MetroLine.a1]);
+    addStation('a1_demirtepe', 'Demirtepe', 39.9257178, 32.8476875, [
+      MetroLine.a1,
+    ]);
+    addStation('a1_kizilay', '15 Temmuz Kızılay (A1)', 39.9206870, 32.8540508, [
+      MetroLine.a1,
+    ]);
+    addStation('a1_kolej', 'Kolej', 39.9234186, 32.8614410, [MetroLine.a1]);
+    addStation('a1_kurtulus', 'Kurtuluş', 39.9283131, 32.8684395, [
+      MetroLine.a1,
+    ]);
+    addStation('a1_dikimevi', 'Dikimevi', 39.9325882, 32.8780219, [
+      MetroLine.a1,
+    ]);
 
     final ankaraySeq = [
       'a1_asti',
@@ -122,31 +130,42 @@ class AnkaraMetroNetwork {
     }
 
     // =========================================================================
-    // 2. M2 ÇAYYOLU METROSU (KORU - KIZILAY) - 11 İstasyon, 16.6 km
+    // 2. M2 ÇAYYOLU METROSU (KORU - KIZILAY) - 12 İstasyon, 16.6 km
     // =========================================================================
-    addStation('m2_koru', 'Koru', 39.8856, 32.6985, [MetroLine.m2]);
-    addStation('m2_cayyolu', 'Çayyolu', 39.8921, 32.7092, [MetroLine.m2]);
-    addStation('m2_umitkoy', 'Ümitköy', 39.8995, 32.7238, [MetroLine.m2]);
-    addStation('m2_beytepe', 'Beytepe', 39.9056, 32.7482, [MetroLine.m2]);
+    addStation('m2_koru', 'Koru', 39.8868495, 32.6863368, [MetroLine.m2]);
+    addStation('m2_cayyolu', 'Çayyolu', 39.8978291, 32.6910711, [MetroLine.m2]);
+    addStation('m2_umitkoy', 'Ümitköy', 39.9053491, 32.7078663, [MetroLine.m2]);
+    addStation('m2_beytepe', 'Beytepe', 39.9062214, 32.7332714, [MetroLine.m2]);
     addStation(
       'm2_koy_hizmetleri',
       'Tarım Bakanlığı / Danıştay',
-      39.9092,
-      32.7661,
+      39.9069407,
+      32.7500840,
       [MetroLine.m2],
     );
-    addStation('m2_bilkent', 'Bilkent', 39.9102, 32.7798, [MetroLine.m2]);
-    addStation('m2_odtu', 'ODTÜ', 39.9118, 32.7981, [MetroLine.m2]);
-    addStation('m2_mta', 'MTA', 39.9125, 32.8105, [MetroLine.m2]);
-    addStation('m2_sogutozu', 'Söğütözü', 39.9135, 32.8198, [MetroLine.m2]);
-    addStation('m2_milli_kutuphane', 'Milli Kütüphane', 39.9172, 32.8335, [
+    addStation('m2_bilkent', 'Bilkent', 39.9075520, 32.7654021, [MetroLine.m2]);
+    addStation('m2_odtu', 'ODTÜ', 39.9083599, 32.7845691, [MetroLine.m2]);
+    addStation('m2_mta', 'MTA', 39.9088993, 32.7963315, [MetroLine.m2]);
+    addStation('m2_sogutozu', 'Söğütözü', 39.9106380, 32.8081227, [
       MetroLine.m2,
     ]);
-    addStation('m2_necatibey', 'Necatibey', 39.9189, 32.8465, [MetroLine.m2]);
-    addStation('m1_m2_kizilay', '15 Temmuz Kızılay (M1-M2)', 39.9208, 32.8540, [
-      MetroLine.m1,
+    addStation(
+      'm2_milli_kutuphane',
+      'Milli Kütüphane',
+      39.9152297,
+      32.8272158,
+      [MetroLine.m2],
+    );
+    addStation('m2_necatibey', 'Necatibey', 39.9150973, 32.8443864, [
       MetroLine.m2,
     ]);
+    addStation(
+      'm1_m2_kizilay',
+      '15 Temmuz Kızılay (M1-M2)',
+      39.9205370,
+      32.8539508,
+      [MetroLine.m1, MetroLine.m2],
+    );
 
     final m2Seq = [
       'm2_koru',
@@ -189,19 +208,25 @@ class AnkaraMetroNetwork {
     // 3. M1 BATIKENT METROSU (KIZILAY - BATIKENT) - 12 İstasyon, 14.7 km
     // Not: M2 ve M1 Kızılay'da birleşiktir, trenler aktarmasız devam eder!
     // =========================================================================
-    addStation('m1_sihhiye', 'Sıhhiye', 39.9298, 32.8552, [MetroLine.m1]);
-    addStation('m1_ulus', 'Ulus', 39.9412, 32.8545, [MetroLine.m1]);
-    addStation('m1_akm', 'AKM (M1 Peronu)', 39.9478, 32.8435, [MetroLine.m1]);
-    addStation('m1_akkopru', 'Akköprü', 39.9535, 32.8321, [MetroLine.m1]);
-    addStation('m1_ivedik', 'İvedik', 39.9592, 32.8210, [MetroLine.m1]);
-    addStation('m1_yenimahalle', 'Yenimahalle', 39.9658, 32.8095, [
+    addStation('m1_sihhiye', 'Sıhhiye', 39.9281643, 32.8550777, [MetroLine.m1]);
+    addStation('m1_ulus', 'Ulus', 39.9392197, 32.8506708, [MetroLine.m1]);
+    addStation('m1_akm', 'AKM (M1 Peronu)', 39.9435727, 32.8451553, [
       MetroLine.m1,
     ]);
-    addStation('m1_demetevler', 'Demetevler', 39.9689, 32.7981, [MetroLine.m1]);
-    addStation('m1_hastane', 'Hastane', 39.9715, 32.7865, [MetroLine.m1]);
-    addStation('m1_macunkoy', 'Macunköy', 39.9745, 32.7712, [MetroLine.m1]);
-    addStation('m1_ostim', 'Ostim', 39.9768, 32.7535, [MetroLine.m1]);
-    addStation('m1_m3_batikent', 'Batıkent (M1-M3)', 39.9752, 32.7385, [
+    addStation('m1_akkopru', 'Akköprü', 39.9515913, 32.8341680, [MetroLine.m1]);
+    addStation('m1_ivedik', 'İvedik', 39.9572395, 32.8170492, [MetroLine.m1]);
+    addStation('m1_yenimahalle', 'Yenimahalle', 39.9619089, 32.8045448, [
+      MetroLine.m1,
+    ]);
+    addStation('m1_demetevler', 'Demetevler', 39.9655294, 32.7938351, [
+      MetroLine.m1,
+    ]);
+    addStation('m1_hastane', 'Hastane', 39.9691716, 32.7834458, [MetroLine.m1]);
+    addStation('m1_macunkoy', 'Macunköy', 39.9718746, 32.7666244, [
+      MetroLine.m1,
+    ]);
+    addStation('m1_ostim', 'Ostim', 39.9702293, 32.7449331, [MetroLine.m1]);
+    addStation('m1_m3_batikent', 'Batıkent (M1-M3)', 39.9681734, 32.7267398, [
       MetroLine.m1,
       MetroLine.m3,
     ]);
@@ -246,27 +271,31 @@ class AnkaraMetroNetwork {
     // =========================================================================
     // 4. M3 TÖREKENT METROSU (BATIKENT - OSB TÖREKENT) - 11 İstasyon, 15.4 km
     // =========================================================================
-    addStation('m3_bati_merkez', 'Batı Merkez', 39.9765, 32.7265, [
+    addStation('m3_bati_merkez', 'Batı Merkez', 39.9677059, 32.7153974, [
       MetroLine.m3,
     ]);
-    addStation('m3_mesa', 'Mesa', 39.9821, 32.7121, [MetroLine.m3]);
-    addStation('m3_botanik', 'Botanik', 39.9875, 32.6995, [MetroLine.m3]);
-    addStation('m3_istanbul_yolu', 'İstanbul Yolu', 39.9925, 32.6845, [
+    addStation('m3_mesa', 'Mesa', 39.9716935, 32.7030788, [MetroLine.m3]);
+    addStation('m3_botanik', 'Botanik', 39.9807579, 32.6941504, [MetroLine.m3]);
+    addStation('m3_istanbul_yolu', 'İstanbul Yolu', 39.9796442, 32.6627671, [
       MetroLine.m3,
     ]);
-    addStation('m3_eryaman_1_2', 'Eryaman 1-2', 39.9985, 32.6685, [
+    addStation('m3_eryaman_1_2', 'Eryaman 1-2', 39.9805004, 32.6478121, [
       MetroLine.m3,
     ]);
-    addStation('m3_eryaman_5', 'Eryaman 5', 40.0056, 32.6495, [MetroLine.m3]);
-    addStation('m3_devlet_mah', 'Devlet Mahallesi', 40.0125, 32.6315, [
+    addStation('m3_eryaman_5', 'Eryaman 5', 39.9811090, 32.6274057, [
       MetroLine.m3,
     ]);
-    addStation('m3_harikalar', 'Harikalar Diyarı', 40.0195, 40.6125, [
+    addStation('m3_devlet_mah', 'Devlet Mahallesi', 39.9815285, 32.6132533, [
       MetroLine.m3,
     ]);
-    addStation('m3_fatih', 'Fatih', 40.0256, 32.5955, [MetroLine.m3]);
-    addStation('m3_gop', 'GOP', 40.0315, 32.5785, [MetroLine.m3]);
-    addStation('m3_torekent', 'OSB Törekent', 40.0385, 32.5615, [MetroLine.m3]);
+    addStation('m3_harikalar', 'Harikalar Diyarı', 39.9822637, 32.5984079, [
+      MetroLine.m3,
+    ]);
+    addStation('m3_fatih', 'Fatih', 39.9840727, 32.5853008, [MetroLine.m3]);
+    addStation('m3_gop', 'GOP', 39.9855529, 32.5743392, [MetroLine.m3]);
+    addStation('m3_torekent', 'OSB Törekent', 39.9876684, 32.5587016, [
+      MetroLine.m3,
+    ]);
 
     final m3Seq = [
       'm1_m3_batikent',
@@ -308,22 +337,32 @@ class AnkaraMetroNetwork {
     // =========================================================================
     // 5. M4 KEÇİÖREN METROSU (KIZILAY - ŞEHİTLER) - 12 İstasyon, 12.5 km
     // =========================================================================
-    addStation('m4_kizilay', '15 Temmuz Kızılay (M4)', 39.9215, 32.8543, [
+    addStation('m4_kizilay', '15 Temmuz Kızılay (M4)', 39.9203870, 32.8538508, [
       MetroLine.m4,
     ]);
-    addStation('m4_adliye', 'Adliye', 39.9325, 32.8532, [MetroLine.m4]);
-    addStation('m4_gar', 'Gar (M4)', 39.9368, 32.8445, [MetroLine.m4]);
-    addStation('m4_akm', 'AKM (M4 Peronu)', 39.9482, 32.8438, [MetroLine.m4]);
-    addStation('m4_aski', 'ASKİ', 39.9565, 32.8465, [MetroLine.m4]);
-    addStation('m4_diskapı', 'Dışkapı', 39.9635, 32.8545, [MetroLine.m4]);
-    addStation('m4_meteoroloji', 'Meteoroloji', 39.9725, 32.8615, [
+    addStation('m4_adliye', 'Adliye', 39.9305582, 32.8503940, [MetroLine.m4]);
+    addStation('m4_gar', 'Gar (M4)', 39.9339453, 32.8425824, [MetroLine.m4]);
+    addStation('m4_akm', 'AKM (M4 Peronu)', 39.9437727, 32.8453553, [
       MetroLine.m4,
     ]);
-    addStation('m4_belediye', 'Belediye', 39.9795, 32.8665, [MetroLine.m4]);
-    addStation('m4_mecidiye', 'Mecidiye', 39.9865, 32.8715, [MetroLine.m4]);
-    addStation('m4_kuyubasi', 'Kuyubaşı', 39.9925, 32.8765, [MetroLine.m4]);
-    addStation('m4_dutluk', 'Dutluk', 39.9985, 32.8815, [MetroLine.m4]);
-    addStation('m4_sehitler', 'Şehitler', 40.0055, 32.8865, [MetroLine.m4]);
+    addStation('m4_aski', 'ASKİ', 39.9477975, 32.8504836, [MetroLine.m4]);
+    addStation('m4_diskapi', 'Dışkapı', 39.9554587, 32.8586755, [MetroLine.m4]);
+    addStation('m4_meteoroloji', 'Meteoroloji', 39.9663951, 32.8639206, [
+      MetroLine.m4,
+    ]);
+    addStation('m4_belediye', 'Belediye', 39.9779993, 32.8682013, [
+      MetroLine.m4,
+    ]);
+    addStation('m4_mecidiye', 'Mecidiye', 39.9837526, 32.8752968, [
+      MetroLine.m4,
+    ]);
+    addStation('m4_kuyubasi', 'Kuyubaşı', 39.9903649, 32.8753538, [
+      MetroLine.m4,
+    ]);
+    addStation('m4_dutluk', 'Dutluk', 39.9997261, 32.8703472, [MetroLine.m4]);
+    addStation('m4_sehitler', 'Şehitler', 39.9962226, 32.8609972, [
+      MetroLine.m4,
+    ]);
 
     final m4Seq = [
       'm4_kizilay',
@@ -331,7 +370,7 @@ class AnkaraMetroNetwork {
       'm4_gar',
       'm4_akm',
       'm4_aski',
-      'm4_diskapı',
+      'm4_diskapi',
       'm4_meteoroloji',
       'm4_belediye',
       'm4_mecidiye',

@@ -1,3 +1,12 @@
+import '../widgets/station_picker.dart';
+import '../widgets/density_selector.dart';
+import '../core/report_insights.dart';
+import 'package:provider/provider.dart';
+
+import '../profile/traveler.dart';
+import '../services/firestore_service.dart';
+import '../core/metro_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -9,28 +18,19 @@ class ReportsPage extends StatefulWidget {
 }
 
 class _ReportsPageState extends State<ReportsPage> {
-  String station = "Kızılay";
+  ReportDensity density = ReportDensity.low;
   String reportType = "Yoğunluk";
 
   bool isLoading = false;
 
-  final List<String> stations = [
-    "Kızılay",
-    "Ulus",
-    "Batıkent",
-    "Demetevler",
-    "ODTÜ",
-    "AŞTİ",
-  ];
+  final service = FirestoreService();
+  late Stream<QuerySnapshot<Map<String, dynamic>>> recent = service.recent();
+  final stations = MetroService().getAllStations();
+  String stationId = 'm1_m2_kizilay';
+  String get station => stations.firstWhere((s) => s.id == stationId).name;
+  final List<String> types = ["Yoğunluk", "Arıza", "Gecikme"];
 
-  final List<String> types = [
-    "Yoğunluk",
-    "Arıza",
-    "Gecikme",
-  ];
-
-  final TextEditingController descriptionController =
-      TextEditingController();
+  final TextEditingController descriptionController = TextEditingController();
 
   @override
   void dispose() {
@@ -39,37 +39,42 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 
   Future<void> sendReport() async {
+    final profile = context.read<Traveler>();
+    final owner = profile.storageKey;
+    final t = profile.text;
+    final selectedStation = stations.firstWhere((s) => s.id == stationId);
+    final place = selectedStation.name,
+        kind = reportType,
+        note = descriptionController.text.trim();
+    final level = kind == "Yoğunluk" ? density : null;
     try {
       setState(() {
         isLoading = true;
       });
 
-      await FirebaseFirestore.instance
-          .collection("reports")
-          .add({
-        "station": station,
-        "type": reportType,
-        "description": descriptionController.text.trim(),
-        "timestamp": Timestamp.now(),
-      });
-
+      await service.send(selectedStation, kind, note, density: level);
+      if (owner == profile.storageKey) {
+        profile.addReport(place, kind, note, density: level);
+      }
+      if (!mounted) return;
       descriptionController.clear();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Bildirim başarıyla gönderildi ✅",
-            ),
+          SnackBar(
+            content: Text(t("Bildirim başarıyla gönderildi ✅", "Report sent")),
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              "Bildirim gönderilirken hata oluştu ❌",
+              t(
+                "Gönderim doğrulanamadı. Tekrar göndermeden önce listeyi kontrol et.",
+                "Delivery could not be confirmed. Check the list before retrying.",
+              ),
             ),
           ),
         );
@@ -105,70 +110,56 @@ class _ReportsPageState extends State<ReportsPage> {
     }
   }
 
+  Widget pickerField(String label, String value, IconData icon, VoidCallback action) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    borderRadius: BorderRadius.circular(18),
+    child: ListTile(leading: Icon(icon), title: Text(value), subtitle: Text(label), trailing: const Icon(Icons.expand_more), onTap: isLoading ? null : action),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final p = context.watch<Traveler>();
+    final t = p.text;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Bildirim Merkezi"),
-      ),
-      body: Column(
+      appBar: AppBar(title: Text(t("Bildirim Merkezi", "Reports"))),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+        padding: EdgeInsets.only(bottom: 108 + MediaQuery.viewPaddingOf(context).bottom),
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
+                pickerField(t('İstasyon', 'Station'), station, Icons.train_outlined, () async {
+                  final id = await showStationPicker(context, stations, stationId, p.english, routePicker: false);
+                  if (!mounted || id == null) return;
+                  setState(() => stationId = id);
+                }),
+                const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  value: station,
-                  decoration: const InputDecoration(
-                    labelText: "İstasyon",
-                    border: OutlineInputBorder(),
-                  ),
-                  items: stations.map((item) {
-                    return DropdownMenuItem(
-                      value: item,
-                      child: Text(item),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() {
-                        station = value;
-                      });
-                    }
-                  },
+                  initialValue: reportType,
+                  decoration: InputDecoration(labelText: t('Bildirim Türü', 'Report type'), prefixIcon: Icon(getReportIcon(reportType)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(18))),
+                  isExpanded: true,
+                  items: [for (final type in types) DropdownMenuItem(value: type, child: Text(p.typeName(type)))],
+                  onChanged: isLoading ? null : (value) { if (value != null) { setState(() => reportType = value); } },
                 ),
-
                 const SizedBox(height: 16),
 
-                DropdownButtonFormField<String>(
-                  value: reportType,
-                  decoration: const InputDecoration(
-                    labelText: "Bildirim Türü",
-                    border: OutlineInputBorder(),
-                  ),
-                  items: types.map((item) {
-                    return DropdownMenuItem(
-                      value: item,
-                      child: Text(item),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() {
-                        reportType = value;
-                      });
-                    }
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
+                if (reportType == 'Yoğunluk') ...[
+                  DensitySelector(value: density, english: p.english, enabled: !isLoading,
+                    onChanged: (value) => setState(() => density = value)),
+                  const SizedBox(height: 20),
+                ],
                 TextField(
                   controller: descriptionController,
+                  enabled: !isLoading,
+                  maxLength: 250,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: "Açıklama",
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: t("Ek açıklama (isteğe bağlı)", "Additional note (optional)"),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
                   ),
                 ),
 
@@ -178,13 +169,12 @@ class _ReportsPageState extends State<ReportsPage> {
                   width: double.infinity,
                   height: 55,
                   child: ElevatedButton.icon(
-                    onPressed:
-                        isLoading ? null : sendReport,
+                    onPressed: isLoading ? null : sendReport,
                     icon: const Icon(Icons.send),
                     label: Text(
                       isLoading
-                          ? "Gönderiliyor..."
-                          : "BİLDİRİM GÖNDER",
+                          ? t("Gönderiliyor...", "Sending...")
+                          : t("BİLDİRİM GÖNDER", "SEND REPORT"),
                     ),
                   ),
                 ),
@@ -194,93 +184,90 @@ class _ReportsPageState extends State<ReportsPage> {
 
           const Divider(),
 
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              "Son Bildirimler",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              t("Son Bildirimler", "Recent reports"),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
 
-          Expanded(
-            child: StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection("reports")
-                  .orderBy(
-                    "timestamp",
-                    descending: true,
-                  )
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Center(
-                    child: Text(
-                      "Veriler yüklenemedi",
-                    ),
-                  );
-                }
-
-                if (!snapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
-                }
-
-                final reports = snapshot.data!.docs;
-
-                if (reports.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      "Henüz bildirim bulunmuyor",
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  itemCount: reports.length,
-                  itemBuilder: (context, index) {
-                    final data =
-                        reports[index].data()
-                            as Map<String, dynamic>;
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: recent,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return TextButton(
+                  onPressed: () => setState(() => recent = service.recent()),
+                  child: Text(
+                    t(
+                      t(
+                        "Veriler yüklenemedi. Tekrar dene",
+                        "Could not load. Retry",
                       ),
-                      child: ListTile(
-                        leading: Icon(
-                          getReportIcon(data["type"]),
-                          color: getReportColor(
-                            data["type"],
-                          ),
-                        ),
-                        title: Text(
-                          data["station"] ?? "",
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              data["type"] ?? "",
-                            ),
-                            Text(
-                              data["description"] ?? "",
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                      "Could not load. Retry",
+                    ),
+                  ),
                 );
-              },
-            ),
+              }
+
+              if (!snapshot.hasData) {
+                return Center(child: CircularProgressIndicator());
+              }
+
+              final reports = snapshot.data!.docs
+                  .where((doc) => !p.muted.contains(doc.data()['type']))
+                  .toList();
+
+              if (reports.isEmpty) {
+                return Center(
+                  child: Text(
+                    t("Henüz bildirim bulunmuyor", "No reports to show"),
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: reports.length,
+                itemBuilder: (context, index) {
+                  final data = reports[index].data();
+                  final type = data['type']?.toString() ?? '';
+                  final level = type == 'Yoğunluk' ? ReportDensity.parse(data['densityLevel']) : null;
+                  final note = data['description']?.toString().trim() ?? '';
+                  return Card(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      minLeadingWidth: 32,
+                      horizontalTitleGap: 12,
+                      leading: Icon(
+                        getReportIcon(type),
+                        color: level == null ? getReportColor(type) : densityColor(level),
+                      ),
+                      title: Text(data["station"]?.toString() ?? ""),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(level == null ? p.typeName(type) : '${level.label(p.english)} · ${p.typeName(type)}'),
+                          if (note.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(note, maxLines: 4, overflow: TextOverflow.ellipsis),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
           ),
         ],
+      ),
       ),
     );
   }
